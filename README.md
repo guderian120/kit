@@ -8,7 +8,7 @@ before anything goes to an AI.
 | [docs/FLOWS.md](docs/FLOWS.md) | Diagrams: how the parts fit and what happens in each command |
 | [docs/USAGE.md](docs/USAGE.md) | Install, every command, options, examples |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Errors and what to do about them |
-| [WORKFLOW.md](WORKFLOW.md) | How to run an incident from start to finish |
+
 
 ## Quick start
     ./kit test
