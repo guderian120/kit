@@ -1,0 +1,38 @@
+# level<TAB>TYPE<TAB>regex.  A rule runs when its level >= the chosen level.
+# If the regex has a capture group, only that group is replaced. Order matters.
+4	PRIVATE_KEY	(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----(?:.*?-----END [A-Z ]*PRIVATE KEY-----|.*)
+4	KUBE_CRED	(?:client-key-data|client-certificate-data):\s*([A-Za-z0-9+/=]{20,})
+4	AWS_KEY_ID	\b(?:AKIA|ASIA)[A-Z0-9]{16}\b
+4	AWS_SECRET	(?i)aws_?secret_?access_?key["']?\s*[:=]\s*["']?([A-Za-z0-9/+=]{40})
+4	AWS_SESSION	(?i)(?:aws_?session_?token|x-amz-security-token)["']?\s*[:=]\s*["']?([A-Za-z0-9/+=%]{40,})
+4	AZURE_KEY	(?i)(?:AccountKey|SharedAccessKey)=([A-Za-z0-9+/=]{20,})
+4	AZURE_SAS	(?i)[?&]sig=([A-Za-z0-9%+/=]{20,})
+4	AZURE_SECRET	[A-Za-z0-9_~.-]{3}[0-9]Q~[A-Za-z0-9_~.-]{31,34}
+4	GCP_API_KEY	\bAIza[0-9A-Za-z_-]{35}
+4	GCP_OAUTH	\bya29\.[0-9A-Za-z_-]{20,}
+4	GITHUB_TOKEN	\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,})
+4	SLACK_TOKEN	\bxox[abprs]-[A-Za-z0-9-]{10,}
+4	JWT	\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}
+3	URL_PASSWORD	[A-Za-z][A-Za-z0-9+.-]*://[^/\s:@<>]*:([^\s/<>]+)@
+3	BEARER	(?i)bearer\s+([A-Za-z0-9._~+/=-]{16,})
+3	SECRET	(?i)name:\s*\S*(?:password|secret|token|key)\S*[ \t]*\r?\n\s*value:\s*["']?([^\s"'<>]+)
+3	SECRET	(?i)(?:password|passwd|pwd|secret|token|api[_-]?key)["']?\s*[:=]\s*"([^"<>\n]+)"
+3	SECRET	(?i)(?:password|passwd|pwd|secret|token|api[_-]?key)["']?\s*[:=]\s*'([^'<>\n]+)'
+3	SECRET	(?i)(?:password|passwd|pwd|secret|token|api[_-]?key)["']?\s*[:=]\s*([^\s"',;<>&]+)
+3	SECRET	(?i)--(?:password|token|client-secret)\s+([^\s"'<>]+)
+3	RANDOM	\b(?=[A-Za-z0-9+_-]*[A-Z])(?=[A-Za-z0-9+_-]*[a-z])(?=[A-Za-z0-9+_-]*[0-9])[A-Za-z0-9+_-]{32,}={0,2}
+1	AWS_ARN	\barn:aws[A-Za-z-]*:[^\s"',<>]+
+1	AZURE_RESOURCE	(?i)/subscriptions/[^\s"',<>]+
+1	GCP_RESOURCE	\bprojects/[^\s"',<>]+
+2	EMAIL	\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b
+2	IPV4	\b(?:(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])\b
+2	IPV6	(?<![\w:])(?:(?:[A-Fa-f0-9]{1,4}:){7}[A-Fa-f0-9]{1,4}|(?:[A-Fa-f0-9]{1,4}:)+:(?:[A-Fa-f0-9]{1,4}(?::[A-Fa-f0-9]{1,4})*)?|::(?:[A-Fa-f0-9]{1,4}:)*[A-Fa-f0-9]{1,4})(?![\w:])
+1	UUID	\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b
+1	AWS_ACCOUNT	\b[0-9]{12}\b
+1	AWS_RESOURCE	\b(?:i|vpc|subnet|sg|vol|ami|eni)-[0-9a-f]{8,17}\b
+1	PATH	(?<![\w<])/(?:home|Users|etc|var|opt|srv|root|mnt)/[^\s"',:<>]+
+1	NODE	\b(?:ip-[0-9]+-[0-9]+-[0-9]+-[0-9]+|(?:aks|gke)-[a-z0-9-]+)\b
+1	HOST	://(?:[^/@\s]*@)?([A-Za-z][A-Za-z0-9.-]*)
+1	HOST	(?i)\b(?:[a-z0-9_](?:[a-z0-9_-]*[a-z0-9])?\.)+(?:com|net|org|io|dev|cloud|internal|local|lan|corp|app|ai|co|gh|uk|svc)\b(?![\w-]|\.\w)
+1	NAME	(?i)(?:resource[_-]?group|cluster(?:[_-]?name)?|bucket|namespace|project(?:[_-]?id)?|user(?:name)?)["']?\s*[:=]\s*["']?([^\s"',<>]+)
+1	NAME	(?:--resource-group|--cluster-name|--namespace|--project|--bucket|\s-n|\s-g)[ =]+([^\s"'<>-][^\s"'<>]*)

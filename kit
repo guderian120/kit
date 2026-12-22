@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""One command for the whole toolkit. Each run gets its own incident folder.
+
+  kit diagnose pod -n NS [-l 1-4] POD
+  kit diagnose net -n NS [-l 1-4] SERVICE
+  kit scan [--k8s] [--cloud aws|azure|gcp] [--code DIR] [-l 1-4]
+  kit redact [-l 1-4] FILE
+  kit restore INCIDENT_DIR/answer.txt
+  kit test
+
+Folders go in ./incidents, or $KIT_HOME if set.
+"""
+import os, re, subprocess, sys, tempfile, time
+
+ROOT = os.path.dirname(os.path.realpath(__file__))
+SKILLS = {"pod": "k8s-pod-troubleshooting", "net": "k8s-network-troubleshooting"}
+
+
+def py(script, *args, **kw):
+    return subprocess.run([sys.executable, os.path.join(ROOT, script), *args], **kw).returncode
+
+
+def incident(label, script, args, out_name):
+    """Run a tool into a new private folder; drop the folder if nothing came out."""
+    base = os.environ.get("KIT_HOME", "incidents")
+    os.umask(0o077)
+    os.makedirs(base, exist_ok=True)
+    d = tempfile.mkdtemp(prefix=time.strftime("%Y%m%d-%H%M%S-") + label + "-", dir=base)
+    out = os.path.join(d, out_name)
+    with open(out, "wb") as fh:
+        rc = py(script, "-m", os.path.join(d, "map.json"), *args, stdout=fh)
+    if os.path.getsize(out) == 0:
+        for f in os.listdir(d):
+            os.remove(os.path.join(d, f))
+        os.rmdir(d)
+        return rc or 1
+    with open(os.path.join(d, "notes.md"), "w") as fh:
+        fh.write("# Incident notes\nCause:\nHow verified:\nFix:\nRollback:\nLesson:\n")
+    print(out)
+    return rc
+
+
+def main():
+    a = sys.argv[1:]
+    if len(a) > 2 and a[0] == "diagnose" and a[1] in SKILLS:
+        return incident(a[1], f"skills/{SKILLS[a[1]]}/scripts/collect.py", a[2:], "evidence.txt")
+    if len(a) > 1 and a[0] == "scan":
+        return incident("scan", "secscan/secscan.py", a[1:], "report.md")
+    if len(a) > 1 and a[0] == "redact":
+        return incident("redact", "lib/redact.py", ["-l", "2", *a[1:]], "evidence.txt")
+    if len(a) == 2 and a[0] == "restore":
+        m = os.path.join(os.path.dirname(a[1]) or ".", "map.json")
+        return py("lib/redact.py", "-u", "-m", m, a[1])
+    if a == ["test"]:
+        return subprocess.run(["bash", os.path.join(ROOT, "tests/run.sh")]).returncode
+    print(__doc__, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

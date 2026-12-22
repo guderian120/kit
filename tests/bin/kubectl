@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Fake kubectl for tests.
+case "$*" in *jsonpath*) printf ' app' ;; *) echo "ok $* ip 10.9.8.7 password=FakePw123" ;; esac
