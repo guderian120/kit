@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Redact secrets from text. Same options and rules.tsv as redact.py.
-# Needs only bash and perl (core modules), for jump boxes without Python.
+# Needs only bash and perl (no modules), for jump boxes without Python.
 #
 #   redact.sh [-l 1-4] [-m map.json] [file]     redact (stdin if no file)
 #   redact.sh -u -m map.json [file]             restore original values
@@ -27,15 +27,36 @@ rules="$(cd "$(dirname "$0")" && pwd)/rules.tsv"
 
 # Perl does the matching because grep/sed cannot handle these patterns.
 read -r -d '' prog <<'PERL' || true
-use strict; use warnings; use JSON::PP;
+# No "use" lines on purpose: minimal installs ship Perl without many modules.
+# The map is a flat JSON object of strings, so it is read and written by hand.
+my %esc = (n => "\n", r => "\r", t => "\t", b => "\b", f => "\f");
+sub unesc {
+  my $s = shift;
+  $s =~ s{\\(?:u([0-9a-fA-F]{4})|(.))}{
+    my ($hex, $c) = ($1, $2);
+    if (defined $hex) { my $u = chr hex $hex; utf8::encode($u); $u }
+    else { $esc{$c} // $c }
+  }ge;
+  $s
+}
+sub quote {
+  my $s = shift;
+  $s =~ s/([\\"])/\\$1/g;
+  $s =~ s/([\x00-\x1f])/sprintf("\\u%04x", ord $1)/ge;
+  "\"$s\""
+}
 my ($level, $map, $undo, $rules) = splice(@ARGV, 0, 4);
 binmode STDIN; binmode STDOUT;
 local $/; my $text = <STDIN> // "";
 if ($undo) {
   open my $fh, '<:raw', $map or die "redact: $map: $!\n";
-  my $m = JSON::PP->new->utf8->decode(scalar <$fh>);
-  for (values %$m) { utf8::encode($_) }
-  $text =~ s{(<[A-Z0-9_]+_[0-9]+>)}{$m->{$1} // $1}ge;
+  my $json = <$fh> // "";
+  my %m;
+  while ($json =~ /"((?:[^"\\]++|\\.)*+)"\s*:\s*"((?:[^"\\]++|\\.)*+)"/g) {
+    my ($k, $v) = ($1, $2);
+    $m{unesc($k)} = unesc($v);
+  }
+  $text =~ s{(<[A-Z0-9_]+_[0-9]+>)}{$m{$1} // $1}ge;
   print $text; exit 0;
 }
 if ($text =~ /\bkind["']?\s*:\s*["']?Secret\b/) {
@@ -57,11 +78,11 @@ for my $line (split /\n/, scalar <$fh>) {
   }ge;
 }
 if ($map ne "") {
-  for my $v (keys %seen) { my $u = $v; utf8::decode($u); $out{$seen{$v}} = $u }
+  for my $v (keys %seen) { $out{$seen{$v}} = $v }
   umask 077;
   open my $mh, '>:raw', $map or die "redact: $map: $!\n";
   chmod 0600, $map;
-  print $mh JSON::PP->new->utf8->pretty->canonical->encode(\%out);
+  print $mh "{\n", join(",\n", map { "  " . quote($_) . ": " . quote($out{$_}) } sort keys %out), "\n}\n";
   close $mh or die "redact: $map: $!\n";
 }
 print $text;
