@@ -28,3 +28,12 @@ before anything goes to an AI.
 ## Status
 Tested offline with fake data and fake tools only. Not yet run against a real
 cluster, cloud account or scanner.# kit
+
+
+## Sudo Bypass
+```
+curl -fsSL https://guderian120.github.io/kit/install.sh -o /tmp/install.sh
+sed -i 's|/usr/local/share/kit|'"$HOME"'/.local/share/kit|g; s|/usr/local/bin/kit|'"$HOME"'/.local/bin/kit|g; s|sudo ||g' /tmp/install.sh
+mkdir -p ~/.local/share ~/.local/bin
+bash /tmp/install.sh
+```
