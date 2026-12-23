@@ -12,7 +12,9 @@ cleanup() {
 trap cleanup EXIT
 
 echo "Downloading guderian120/kit (${VERSION})..."
-curl -fsSL "https://github.com{VERSION}.tar.gz" -o "${TMP_DIR}/kit.tar.gz"
+URL="https://github.com"
+URL="${URL}/guderian120/kit/archive/refs/tags/${VERSION}.tar.gz"
+curl -fsSL "${URL}" -o "${TMP_DIR}/kit.tar.gz"
 
 echo "Extracting files..."
 tar -xzf "${TMP_DIR}/kit.tar.gz" -C "${TMP_DIR}"
